@@ -19,134 +19,134 @@ function fromMeta(meta: PredMeta): JsonSchema {
 
     switch (meta.kind) {
 
-        case 'string': {
+    case 'string': {
 
-            const schema: JsonSchema = {type: 'string', ...fieldAnnotations(meta.opts)};
+        const schema: JsonSchema = {type: 'string', ...fieldAnnotations(meta.opts)};
 
-            if (meta.opts?.len?.min !== undefined) schema.minLength = meta.opts.len.min;
-            if (meta.opts?.len?.max !== undefined) schema.maxLength = meta.opts.len.max;
-            if (meta.opts?.format) schema.format = meta.opts.format;
-            if (meta.opts?.pattern) schema.pattern = meta.opts.pattern;
+        if (meta.opts?.len?.min !== undefined) schema.minLength = meta.opts.len.min;
+        if (meta.opts?.len?.max !== undefined) schema.maxLength = meta.opts.len.max;
+        if (meta.opts?.format) schema.format = meta.opts.format;
+        if (meta.opts?.pattern) schema.pattern = meta.opts.pattern;
 
-            return schema;
+        return schema;
 
-        }
+    }
 
-        case 'number': {
+    case 'number': {
 
-            const schema: JsonSchema = {type: 'number', ...fieldAnnotations(meta.opts)};
+        const schema: JsonSchema = {type: 'number', ...fieldAnnotations(meta.opts)};
 
-            if (meta.opts?.range?.min !== undefined) schema.minimum = meta.opts.range.min;
-            if (meta.opts?.range?.max !== undefined) schema.maximum = meta.opts.range.max;
+        if (meta.opts?.range?.min !== undefined) schema.minimum = meta.opts.range.min;
+        if (meta.opts?.range?.max !== undefined) schema.maximum = meta.opts.range.max;
 
-            return schema;
+        return schema;
 
-        }
+    }
 
-        case 'boolean':
-            return {type: 'boolean', ...fieldAnnotations(meta.opts)};
+    case 'boolean':
+        return {type: 'boolean', ...fieldAnnotations(meta.opts)};
 
-        case 'object': {
+    case 'object': {
 
-            const schema: JsonSchema = {
-                type: 'object',
-                ...fieldAnnotations(meta.opts),
-            };
+        const schema: JsonSchema = {
+            type: 'object',
+            ...fieldAnnotations(meta.opts),
+        };
 
-            if (meta.opts?.name) schema.title = meta.opts.name;
+        if (meta.opts?.name) schema.title = meta.opts.name;
 
-            if (meta.schema) {
+        if (meta.schema) {
 
-                const properties: Record<string, JsonSchema> = {};
-                const required: string[] = [];
+            const properties: Record<string, JsonSchema> = {};
+            const required: string[] = [];
 
-                for (const [key, childPred] of Object.entries(meta.schema)) {
+            for (const [key, childPred] of Object.entries(meta.schema)) {
 
-                    const childSchema = toJsonSchema(childPred);
+                const childSchema = toJsonSchema(childPred);
 
-                    properties[key] = childSchema;
+                properties[key] = childSchema;
 
-                    if (!childSchemaHasOptional(childPred)) {
+                if (!childSchemaHasOptional(childPred)) {
 
-                        required.push(key);
-
-                    }
+                    required.push(key);
 
                 }
 
-                schema.properties = properties;
-
-                if (required.length > 0) schema.required = required;
-
-                if (!meta.opts?.allowUnknownKeys) schema.additionalProperties = false;
-
-            } else {
-
-                schema.additionalProperties = true;
-
             }
 
-            return schema;
+            schema.properties = properties;
+
+            if (required.length > 0) schema.required = required;
+
+            if (!meta.opts?.allowUnknownKeys) schema.additionalProperties = false;
+
+        } else {
+
+            schema.additionalProperties = true;
 
         }
 
-        case 'array': {
+        return schema;
 
-            const schema: JsonSchema = {
-                type: 'array',
-                items: toJsonSchema(meta.item),
-                ...fieldAnnotations(meta.opts),
-            };
+    }
 
-            if (meta.opts?.len?.min !== undefined) schema.minItems = meta.opts.len.min;
-            if (meta.opts?.len?.max !== undefined) schema.maxItems = meta.opts.len.max;
+    case 'array': {
 
-            return schema;
+        const schema: JsonSchema = {
+            type: 'array',
+            items: toJsonSchema(meta.item),
+            ...fieldAnnotations(meta.opts),
+        };
+
+        if (meta.opts?.len?.min !== undefined) schema.minItems = meta.opts.len.min;
+        if (meta.opts?.len?.max !== undefined) schema.maxItems = meta.opts.len.max;
+
+        return schema;
+
+    }
+
+    case 'optional':
+        return toJsonSchema(meta.inner);
+
+    case 'enum':
+        return {type: 'string', enum: meta.values};
+
+    case 'literal':
+        return {const: meta.value};
+
+    case 'union': {
+
+        const schemas = meta.predicates.map((p) => toJsonSchema(p));
+
+        if (schemas.length === 1) return schemas[0];
+
+        return {oneOf: schemas};
+
+    }
+
+    case 'chain': {
+
+        for (let i = meta.predicates.length - 1; i >= 0; i--) {
+
+            const childMeta = getPredMeta(meta.predicates[i]);
+
+            if (childMeta) return toJsonSchema(meta.predicates[i]);
 
         }
 
-        case 'optional':
-            return toJsonSchema(meta.inner);
+        return {type: 'object'};
 
-        case 'enum':
-            return {type: 'string', enum: meta.values};
+    }
 
-        case 'literal':
-            return {const: meta.value};
+    case 'any':
+        return {};
 
-        case 'union': {
+    case 'date':
+        return {type: 'string', format: 'date-time'};
 
-            const schemas = meta.predicates.map((p) => toJsonSchema(p));
-
-            if (schemas.length === 1) return schemas[0];
-
-            return {oneOf: schemas};
-
-        }
-
-        case 'chain': {
-
-            for (let i = meta.predicates.length - 1; i >= 0; i--) {
-
-                const childMeta = getPredMeta(meta.predicates[i]);
-
-                if (childMeta) return toJsonSchema(meta.predicates[i]);
-
-            }
-
-            return {type: 'object'};
-
-        }
-
-        case 'any':
-            return {};
-
-        case 'date':
-            return {type: 'string', format: 'date-time'};
-
-        case 'unknown':
-        default:
-            return {type: 'object'};
+    case 'unknown':
+    default:
+        return {type: 'object'};
 
     }
 

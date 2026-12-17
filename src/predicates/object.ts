@@ -62,27 +62,27 @@ export function object<T extends Record<string, Pred<any>>>(
         const errors: Record<string, string> = Object.entries(schema)
             .reduce<Record<string, string>>((acc, [key, predicate]) => {
 
-            const result = predicate((value as Record<string, unknown>)[key]);
+                const result = predicate((value as Record<string, unknown>)[key]);
 
-            if (!result.isValid && Object.keys(result.errors).length === 1 && result.errors.root) {
+                if (!result.isValid && Object.keys(result.errors).length === 1 && result.errors.root) {
 
-                // root error
-                acc[key] = result.errors.root;
+                    // root error
+                    acc[key] = result.errors.root;
 
-            } else if (!result.isValid) {
+                } else if (!result.isValid) {
 
-                // nested errors
-                Object.entries(result.errors).forEach(([subKey, subMessage]) => {
+                    // nested errors
+                    Object.entries(result.errors).forEach(([subKey, subMessage]) => {
 
-                    acc[`${key}.${subKey}`] = subMessage;
+                        acc[`${key}.${subKey}`] = subMessage;
 
-                });
+                    });
 
-            }
+                }
 
-            return acc;
+                return acc;
 
-        }, {});
+            }, {});
 
         // go through each key in the value
         if (!opts?.allowUnknownKeys) {
