@@ -34,6 +34,7 @@
     "test": "kizu 'src/**/*.spec.ts'",
     "benchmark": "npm run build && node benchmark.js",
     "lint": "eslint . --fix",
+    "lint:check": "eslint .",
     "build": "tsc",
     "validate": "npm run build && npm run lint && npm test"
   },
